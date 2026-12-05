@@ -446,6 +446,10 @@
 
   @media (max-width: 920px) {
     .hero .wrap, .events .wrap, .family .wrap, .where-grid { grid-template-columns: 1fr; }
+    /* one column: the "Chi siamo" title and text come before the caricatures */
+    .family .duo { order: 2; }
+    /* a little air between the sticky header and the section you jumped to */
+    html { scroll-padding-top: 20px; }
     #map { min-height: 340px; }
     .stage { width: min(100%, 440px); }
     .pv-grid { grid-template-columns: 1fr; min-height: 0; }
@@ -727,6 +731,21 @@
             <li><span class="item">Caffè</span><span class="dots"></span><span class="price">€ —,—</span></li>
           </ul>
         </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="family" id="famiglia" aria-labelledby="famiglia-title">
+    <div class="wrap">
+      <div class="duo">
+        <img src="assets/caricatura-1.jpg" alt="Caricatura di uno dei Mirabello che addenta un bastoncino di pollo fritto" width="1000" height="865" loading="lazy">
+        <img src="assets/caricatura-2.jpg" alt="Caricatura di uno dei Mirabello che addenta uno spiedino" width="1000" height="650" loading="lazy">
+      </div>
+      <div>
+        <h2 class="slant" id="famiglia-title">Chi siamo</h2>
+        <svg class="flourish" viewBox="0 0 180 14" aria-hidden="true"><path d="M2 7c30-8 50 8 80 0s50-8 70 0c8 3 18 4 26-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <blockquote>“Mirabello è il nostro cognome. I Bracioloni è quello che sappiamo fare meglio.”</blockquote>
+        <p>Siamo una famiglia con la passione per la griglia e per la cucina di strada fatta come si deve: porzioni generose, ingredienti scelti e niente supplementi nascosti. Abbiamo messo tutto su quattro ruote per portarlo dove c'è gente con la fame.</p>
       </div>
     </div>
   </section>
