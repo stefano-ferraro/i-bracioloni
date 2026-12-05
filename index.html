@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>I Bracioloni · Food truck della famiglia Mirabello</title>
-<meta name="description" content="Pollo fritto, patatine, panini, piadine e salamella. Il food truck della famiglia Mirabello per sagre, feste ed eventi privati.">
+<meta name="description" content="Smash burger, pollo fritto, coni di patatine, panini con la salamella e piadine. Il food truck della famiglia Mirabello per sagre, feste ed eventi privati.">
 <meta property="og:title" content="I Bracioloni – Panini da paura">
 <meta property="og:description" content="Il food truck della famiglia Mirabello. Prenotalo per la tua festa.">
 <meta property="og:image" content="https://stefano-ferraro.github.io/i-bracioloni/assets/logo.png">
@@ -117,6 +117,8 @@
   .top nav a:not(.btn):hover { opacity: 1; color: var(--gold-light); }
   .top .btn { font-size: 1.05rem; padding: .5em 1.1em; }
 
+  .nav-toggle { display: none; }
+
   /* ---------- hero ---------- */
   .hero { position: relative; overflow: hidden; padding: clamp(48px, 8vw, 110px) 0 clamp(56px, 8vw, 100px); }
   .hero::before { /* the light beam from their menu poster */
@@ -135,14 +137,45 @@
   }
   .hero-actions { display: flex; flex-wrap: wrap; gap: 14px; }
 
-  .seal { position: relative; justify-self: center; width: min(100%, 440px); aspect-ratio: 1; }
-  .seal img {
-    width: 100%; height: 100%; border-radius: 50%;
-    clip-path: circle(49.4%);
-    box-shadow: 0 30px 80px rgba(20,4,6,.55);
+  /* the stage: the three signature panini take turns, inside the logo's double ring */
+  .stage { position: relative; justify-self: center; width: min(100%, 540px); display: grid; gap: 22px; }
+  .plates { position: relative; aspect-ratio: 1; }
+  .plates::before, .plates::after { /* the double gold ring from the logo */
+    content: ""; position: absolute; inset: 6%; border-radius: 50%;
+    border: 2px solid rgba(217,181,101,.55);
+    background: radial-gradient(circle, rgba(242,220,155,.16), transparent 62%);
   }
+  .plates::after { inset: 9.5%; border-width: 1px; background: none; }
+  .plate-btn {
+    position: absolute; inset: 0; z-index: 1; padding: 0; border: 0; background: none; cursor: zoom-in;
+    border-radius: 50%;
+  }
+  .plate {
+    position: absolute; inset: 0; z-index: 1; margin: auto; width: 96%; height: 96%; object-fit: contain;
+    filter: drop-shadow(0 28px 30px rgba(20,4,6,.55));
+    opacity: 0; transform: translateY(-22%) rotate(9deg) scale(.88);
+    transition: transform .75s cubic-bezier(.3,1.35,.5,1), opacity .3s;
+    pointer-events: none;
+  }
+  .plate.is-on { opacity: 1; transform: none; }
+  .plate.is-leaving { opacity: 0; transform: translateX(-38%) rotate(-16deg) scale(.82); transition: transform .5s cubic-bezier(.5,0,.8,.4), opacity .35s .1s; }
+  .picker { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
+  .picker button {
+    position: relative; overflow: hidden;
+    font-family: var(--f-display); font-style: italic; font-weight: 800; font-size: 1.05rem; text-transform: uppercase;
+    color: var(--gold-light); background: transparent; border: 2px solid rgba(217,181,101,.5);
+    border-radius: 999px; padding: .4em 1em; cursor: pointer;
+    transition: background-color .2s, color .2s, border-color .2s;
+  }
+  .picker button:hover { border-color: var(--gold); }
+  .picker button[aria-pressed="true"] { background: var(--gold); color: var(--burgundy-deep); border-color: var(--gold); }
+  .picker button::after { /* time until the next panino */
+    content: ""; position: absolute; left: 0; bottom: 0; height: 3px; width: 0; background: var(--burgundy-deep); opacity: .35;
+  }
+  .stage.is-playing .picker button[aria-pressed="true"]::after { animation: fill var(--cycle, 4s) linear forwards; }
+  @keyframes fill { to { width: 100%; } }
   .stamp {
-    position: absolute; right: -4%; bottom: 4%;
+    position: absolute; right: -2%; top: 58%; z-index: 2; pointer-events: none;
     width: 150px; aspect-ratio: 1; border-radius: 50%;
     background: var(--gold); color: var(--burgundy-deep);
     display: grid; place-content: center; text-align: center;
@@ -157,22 +190,25 @@
   @media (prefers-reduced-motion: no-preference) {
     .hero h1 span { animation: punch .7s cubic-bezier(.2,.9,.25,1.15) both; }
     .hero h1 span:nth-child(2) { animation-delay: .12s; }
-    .seal { animation: rise .9s .2s cubic-bezier(.2,.8,.2,1) both; }
+    .plates { animation: rise .9s .2s cubic-bezier(.2,.8,.2,1) both; }
     .stamp { animation: slap .45s .85s cubic-bezier(.3,1.6,.5,1) both; }
     @keyframes punch { from { opacity: 0; transform: translateX(-40px) skewX(-8deg); } }
     @keyframes rise  { from { opacity: 0; transform: translateY(30px) scale(.96); } }
     @keyframes slap  { from { opacity: 0; transform: rotate(-30deg) scale(1.6); } }
   }
 
-  /* ---------- status ribbon ---------- */
-  .ribbon {
-    background: var(--gold-gradient);
-    color: var(--burgundy-deep);
-    font-family: var(--f-display); font-style: italic; font-weight: 700;
-    font-size: clamp(1.15rem, 2.2vw, 1.5rem);
+  /* ---------- ticker (the page's one constant motion) ---------- */
+  .ticker { background: var(--gold-gradient); color: var(--burgundy-deep); overflow: hidden; }
+  .ticker-track { display: flex; width: max-content; animation: ticker 38s linear infinite; }
+  .ticker:hover .ticker-track { animation-play-state: paused; }
+  .ticker-track span {
+    display: flex; align-items: center; gap: 26px; padding: 15px 0 15px 26px; white-space: nowrap;
+    font-family: var(--f-display); font-style: italic; font-weight: 800; text-transform: uppercase;
+    font-size: clamp(1.15rem, 2.1vw, 1.55rem);
   }
-  .ribbon .wrap { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; justify-content: space-between; padding-top: 14px; padding-bottom: 14px; }
-  .ribbon a { font-weight: 800; text-underline-offset: 3px; }
+  .ticker-track span::after { content: ""; width: 14px; height: 14px; background: var(--burgundy-deep); transform: rotate(45deg); flex: none; }
+  @keyframes ticker { to { transform: translateX(-50%); } }
+  .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
   /* ---------- menu board ---------- */
   section { padding: clamp(72px, 10vw, 130px) 0; }
@@ -181,7 +217,11 @@
   .menu-head p { max-width: 24em; margin: 0; font-size: 1.1rem; }
   .menu-head strong { color: var(--gold-light); font-weight: 600; }
 
-  .board { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(36px, 5vw, 64px); }
+  .board { display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(32px, 4vw, 52px); }
+  .board h3.board-sub { margin-top: 36px; }
+  .board > div > h3 { font-size: 1.65rem; white-space: nowrap; }
+  .board h4 { font-family: var(--f-display); font-weight: 700; font-size: 1.15rem; color: var(--gold-light); opacity: .8; margin: 18px 0 2px; }
+  .board h3 + h4 { margin-top: 0; }
   .board h3 {
     font-family: var(--f-display); font-style: italic; font-weight: 800;
     font-size: 2rem; line-height: 1; text-transform: uppercase;
@@ -196,10 +236,10 @@
   .board ul { list-style: none; margin: 0; padding: 0; }
   .board li { display: flex; align-items: baseline; gap: 10px; padding: 11px 0; }
   .board li + li { border-top: 1px solid rgba(217,181,101,.14); }
-  .board .item { font-family: var(--f-display); font-weight: 500; font-size: 1.35rem; line-height: 1.15; }
+  .board .item { font-family: var(--f-display); font-weight: 500; font-size: 1.25rem; line-height: 1.15; }
   .board .item small { display: block; font-family: var(--f-body); font-size: .95rem; opacity: .7; margin-top: 2px; }
   .board .dots { flex: 1; border-bottom: 2px dotted rgba(217,181,101,.45); transform: translateY(-5px); min-width: 20px; }
-  .board .price { font-family: var(--f-display); font-weight: 700; font-size: 1.35rem; color: var(--gold-light); font-variant-numeric: tabular-nums; }
+  .board .price { font-family: var(--f-display); font-weight: 700; font-size: 1.35rem; color: var(--gold-light); font-variant-numeric: tabular-nums; white-space: nowrap; flex: none; }
 
 
   /* ---------- signature panini ---------- */
@@ -207,20 +247,66 @@
   .signature-head p { max-width: 26em; margin: 0; font-size: 1.1rem; }
   .trio { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(24px, 3.5vw, 48px); align-items: start; }
   .trio > li:nth-child(2) { margin-top: clamp(0px, 5vw, 64px); } /* staggered, like plates on a counter */
+  .trio > li { position: relative; }
   .trio figure { margin: 0; }
-  .trio img {
+  .trio-dots { display: none; }
+  .trio .frame { display: block; overflow: hidden; border-radius: 20px; box-shadow: 0 26px 60px rgba(20,4,6,.45); }
+  .trio .frame img { transition: transform .6s cubic-bezier(.2,.8,.2,1); }
+  .trio > li:hover .frame img, .trio > li:focus-within .frame img { transform: scale(1.05); }
+  .card-link { all: unset; cursor: pointer; }
+  .card-link::after { content: ""; position: absolute; inset: 0; z-index: 1; } /* whole card opens the panino */
+  .card-link:focus-visible { outline: none; }
+  .trio > li:has(.card-link:focus-visible) .frame { outline: 3px solid var(--gold-light); outline-offset: 4px; }
+  .peek {
+    display: inline-flex; align-items: center; gap: 6px; margin-top: 14px;
+    font-family: var(--f-display); font-weight: 700; font-size: 1.1rem; color: var(--gold);
+  }
+  .peek::after { content: ""; width: 8px; height: 8px; border-right: 2px solid currentColor; border-top: 2px solid currentColor; transform: rotate(45deg); transition: transform .2s; }
+  .trio > li:hover .peek::after { transform: translateX(4px) rotate(45deg); }
+  .trio .frame img {
     width: 100%; height: auto; aspect-ratio: 4/5; object-fit: cover; object-position: 50% 45%;
-    border-radius: 20px; background: var(--burgundy-deep);
-    box-shadow: 0 26px 60px rgba(20,4,6,.45);
+    background: var(--burgundy-deep);
   }
   .trio h3 { font-size: clamp(2.6rem, 4.4vw, 3.6rem); margin: 26px 0 14px; }
-  .trio .ingr { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 4px; }
-  .trio .ingr li { padding-left: 20px; position: relative; }
-  .trio .ingr li::before { content: ""; position: absolute; left: 2px; top: .62em; width: 7px; height: 7px; border-radius: 50%; background: var(--gold); }
-  .trio .tag { display: flex; align-items: baseline; gap: 10px; }
-  .trio .tag .dots { flex: 1; border-bottom: 2px dotted rgba(217,181,101,.45); transform: translateY(-5px); }
-  .trio .tag .price { font-family: var(--f-display); font-weight: 700; font-size: 1.6rem; color: var(--gold-light); }
-  .trio .tag span:first-child { font-family: var(--f-display); font-size: 1.15rem; opacity: .8; }
+  .desc { margin: 0 0 12px; font-size: 1.05rem; }
+  .sizes { list-style: none; margin: 0; padding: 0; }
+  .sizes li { display: flex; align-items: baseline; gap: 10px; padding: 8px 0; }
+  .sizes li + li { border-top: 1px solid rgba(217,181,101,.14); }
+  .sizes .item { font-family: var(--f-display); font-weight: 700; font-size: 1.3rem; line-height: 1.1; }
+  .sizes .item small { display: block; font-family: var(--f-body); font-weight: 400; font-size: .92rem; opacity: .75; margin-top: 2px; }
+  .sizes .dots { flex: 1; border-bottom: 2px dotted rgba(217,181,101,.45); transform: translateY(-5px); min-width: 16px; }
+  .sizes .price { font-family: var(--f-display); font-weight: 700; font-size: 1.3rem; color: var(--gold-light); font-variant-numeric: tabular-nums; white-space: nowrap; flex: none; }
+
+  /* ---------- panino view (opens from the cards and the hero) ---------- */
+  .panino-view {
+    width: min(1040px, calc(100% - 32px)); max-height: calc(100% - 32px); padding: 0; border: 0;
+    border-radius: 26px; background: var(--burgundy); color: var(--cream); overflow: auto;
+    box-shadow: 0 40px 120px rgba(0,0,0,.6);
+  }
+  .panino-view::backdrop { background: rgba(26,6,9,.78); backdrop-filter: blur(6px); }
+  .pv-grid { display: grid; grid-template-columns: 1.1fr 1fr; min-height: 520px; }
+  .pv-media { position: relative; display: grid; place-items: center; padding: 40px; background: radial-gradient(circle at 50% 55%, rgba(242,220,155,.18), transparent 60%), var(--burgundy-deep); }
+  .pv-media img { width: 100%; max-width: 520px; height: auto; filter: drop-shadow(0 30px 30px rgba(0,0,0,.5)); }
+  .pv-body { padding: clamp(28px, 4vw, 52px); display: flex; flex-direction: column; }
+  .pv-body h2 { font-size: clamp(3rem, 6vw, 5rem); margin: 0 0 22px; }
+  .pv-body .desc { font-size: 1.15rem; margin-bottom: 16px; }
+  .pv-note { margin: 18px 0 26px; opacity: .75; }
+  .pv-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: auto; }
+  .pv-close, .pv-nav button {
+    display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; cursor: pointer;
+    background: rgba(56,14,18,.75); color: var(--gold-light); border: 2px solid rgba(217,181,101,.5);
+    font-size: 1.3rem; line-height: 1;
+  }
+  .pv-close:hover, .pv-nav button:hover { border-color: var(--gold); }
+  .pv-close { position: absolute; top: 16px; right: 16px; z-index: 2; }
+  .pv-nav { position: absolute; left: 16px; bottom: 16px; display: flex; gap: 8px; }
+  .pv-count { position: absolute; right: 22px; bottom: 26px; font-family: var(--f-display); font-weight: 700; color: var(--gold); }
+  @media (prefers-reduced-motion: no-preference) {
+    .panino-view[open] { animation: pv-in .35s cubic-bezier(.2,.8,.2,1); }
+    .panino-view[open] .pv-media img { animation: pv-drop .6s .05s cubic-bezier(.3,1.35,.5,1) both; }
+    @keyframes pv-in { from { opacity: 0; transform: translateY(18px) scale(.98); } }
+    @keyframes pv-drop { from { opacity: 0; transform: translateY(-14%) rotate(8deg) scale(.9); } }
+  }
 
   /* ---------- events ---------- */
   .events .wrap { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(40px, 6vw, 90px); align-items: start; }
@@ -334,27 +420,94 @@
   .cols { display: flex; flex-wrap: wrap; gap: 32px 64px; }
   .legal { grid-column: 1 / -1; font-size: .9rem; opacity: .6; margin: 12px 0 0; }
 
+  @media (prefers-reduced-motion: reduce) {
+    .ticker-track { animation: none; }
+    .plate, .plate.is-leaving { transition: none; }
+  }
+
   /* ---------- mobile quick bar ---------- */
   .quickbar { display: none; }
 
   @media (max-width: 920px) {
     .hero .wrap, .events .wrap, .family .wrap, .where-grid { grid-template-columns: 1fr; }
     #map { min-height: 340px; }
-    .seal { width: min(78%, 360px); }
-    .board { grid-template-columns: 1fr; }
+    .stage { width: min(100%, 440px); }
+    .pv-grid { grid-template-columns: 1fr; min-height: 0; }
+    .pv-media { padding: 56px 28px 70px; }
+    .pv-media img { max-width: 360px; }
+    .board { grid-template-columns: 1fr 1fr; }
     .trio { grid-template-columns: 1fr; max-width: 460px; }
     .trio > li:nth-child(2) { margin-top: 0; }
     .duo { max-width: 520px; }
     footer .wrap { grid-template-columns: 1fr; }
   }
   @media (max-width: 720px) {
-    .top nav a:not(.btn) { display: none; }
-    .brand span { font-size: 1.05rem; }
+    .brand span { font-size: 1.05rem; white-space: nowrap; }
     .row { grid-template-columns: 1fr; }
-    .top nav .btn { display: none; }
-    .brand span { white-space: nowrap; }
-    .hero h1 { font-size: 23vw; }
-    .stamp { width: 104px; font-size: .92rem; right: -10%; bottom: -8%; }
+    .board { grid-template-columns: 1fr; }
+
+    /* full-screen menu */
+    .nav-toggle {
+      display: inline-flex; align-items: center; gap: 10px; cursor: pointer;
+      font-family: var(--f-display); font-weight: 700; font-size: 1.1rem; color: var(--gold-light);
+      background: none; border: 2px solid rgba(217,181,101,.5); border-radius: 999px; padding: .35em .9em;
+    }
+    .nav-toggle-bars, .nav-toggle-bars::before, .nav-toggle-bars::after {
+      display: block; width: 18px; height: 2px; background: currentColor; border-radius: 2px; transition: transform .25s, opacity .2s;
+    }
+    .nav-toggle-bars { position: relative; }
+    .nav-toggle-bars::before, .nav-toggle-bars::after { content: ""; position: absolute; left: 0; }
+    .nav-toggle-bars::before { top: -6px; }
+    .nav-toggle-bars::after { top: 6px; }
+    .top.is-open .nav-toggle-bars { background: transparent; }
+    .top.is-open .nav-toggle-bars::before { transform: translateY(6px) rotate(45deg); }
+    .top.is-open .nav-toggle-bars::after { transform: translateY(-6px) rotate(-45deg); }
+    .top nav { display: none; }
+    .top.is-open { backdrop-filter: none; background: var(--burgundy-deep); }
+    .top.is-open nav {
+      display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
+      position: fixed; top: 68px; left: 0; right: 0; height: calc(100dvh - 68px); overflow-y: auto;
+      padding: 28px var(--pad) 40px; background: var(--burgundy-deep);
+    }
+    .top.is-open nav a:not(.btn) {
+      font-family: var(--f-display); font-style: italic; font-weight: 900; text-transform: uppercase;
+      font-size: clamp(2.6rem, 13vw, 3.6rem); line-height: 1.05; opacity: 1;
+      background: var(--gold-gradient); -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .top.is-open nav .btn { margin-top: 24px; font-size: 1.3rem; }
+    .top.is-open ~ .quickbar { display: none; }
+
+    /* hero: headline, then the panino, then the text */
+    .hero-copy { display: contents; }
+    .hero h1 { font-size: 23vw; order: 1; }
+    .hero .stage { order: 2; }
+    .hero-copy p { order: 3; margin: 0; }
+    .hero-copy .hero-actions { order: 4; }
+    .hero .wrap { gap: 28px; }
+    .picker { flex-wrap: nowrap; gap: 6px; }
+    .picker button { font-size: .9rem; padding: .45em .75em; white-space: nowrap; }
+    .stamp { width: 92px; font-size: .84rem; right: 0; top: 62%; }
+
+    /* signature panini: swipe sideways */
+    .trio {
+      grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 80%;
+      max-width: none; gap: 16px; align-items: start;
+      overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain;
+      margin: 0 calc(-1 * var(--pad)); padding: 0 var(--pad) 6px; scroll-padding: 0 var(--pad);
+      scrollbar-width: none;
+    }
+    .trio::-webkit-scrollbar { display: none; }
+    .trio > li { scroll-snap-align: start; }
+    .trio h3 { font-size: 2.5rem; margin: 18px 0 10px; }
+    .trio-dots { display: flex; justify-content: center; gap: 8px; margin-top: 22px; }
+    .trio-dots span { width: 8px; height: 8px; border-radius: 999px; background: rgba(217,181,101,.35); transition: width .25s, background-color .25s; }
+    .trio-dots span.is-on { width: 26px; background: var(--gold); }
+
+    /* panino view: full screen */
+    .panino-view { width: 100%; max-width: 100%; height: 100dvh; max-height: 100dvh; margin: 0; border-radius: 0; }
+    .pv-grid { min-height: 100%; }
+    .pv-media { padding: 64px 24px 72px; }
+    .pv-body { padding: 26px 22px 34px; }
     body { padding-bottom: 72px; }
     .quickbar {
       display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
@@ -381,7 +534,7 @@
       <img src="assets/logo.png" alt="">
       <span>I BRACIOLONI</span>
     </a>
-    <nav aria-label="Principale">
+    <nav id="main-nav" aria-label="Principale">
       <a href="#firmati">Panini</a>
       <a href="#menu">Menù</a>
       <a href="#famiglia">Chi siamo</a>
@@ -389,6 +542,9 @@
       <a href="#eventi">Eventi</a>
       <a class="btn btn-gold" href="#prenota">Prenota il truck</a>
     </nav>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="main-nav">
+      <span class="nav-toggle-bars" aria-hidden="true"></span><span class="nav-toggle-label">Menu</span>
+    </button>
   </div>
 </header>
 
@@ -398,24 +554,32 @@
     <div class="wrap">
       <div class="hero-copy">
         <h1 class="slant" id="hero-title"><span>Panini</span><span>da paura.</span></h1>
-        <p>Pollo fritto croccante, patatine, braciole, salamella e piadine. Il food truck della famiglia Mirabello, alle sagre, alle feste e al tuo evento.</p>
+        <p>Smash burger, pollo fritto, coni di patatine, panini con la salamella e piadine. Il food truck della famiglia Mirabello, alle sagre, alle feste e al tuo evento.</p>
         <div class="hero-actions">
           <a class="btn btn-gold" href="#prenota">Prenota per il tuo evento</a>
           <a class="btn btn-line" href="#menu">Guarda il menù</a>
         </div>
       </div>
-      <div class="seal">
-        <img src="assets/logo.png" alt="Logo I Bracioloni Mirabello: coltello e mannaia incrociati" width="950" height="950">
-        <div class="stamp" aria-label="Salse sempre incluse">Salse<br>sempre<br>incluse</div>
+      <div class="stage" id="stage" aria-label="I panini firmati">
+        <div class="plates">
+          <img class="plate is-on" src="assets/hero-bacon-boss.webp" alt="Bacon Boss" width="959" height="905" data-panino="bacon-boss">
+          <img class="plate" src="assets/hero-chicken-boss.webp" alt="Chicken Boss" width="1000" height="663" data-panino="chicken-boss" aria-hidden="true">
+          <img class="plate" src="assets/hero-pistacchioso.webp" alt="Pistacchioso" width="1000" height="803" data-panino="pistacchioso" aria-hidden="true">
+          <button class="plate-btn" type="button" aria-haspopup="dialog" aria-label="Apri il Bacon Boss"></button>
+          <div class="stamp" aria-label="Salse sempre incluse">Salse<br>sempre<br>incluse</div>
+        </div>
+        <div class="picker" role="group" aria-label="Scegli il panino">
+          <button type="button" aria-pressed="true">Bacon Boss</button>
+          <button type="button" aria-pressed="false">Chicken Boss</button>
+          <button type="button" aria-pressed="false">Pistacchioso</button>
+        </div>
       </div>
     </div>
   </section>
 
-  <div class="ribbon">
-    <div class="wrap">
-      <span>Il truck si sta rifacendo il look. Partiamo a breve!</span>
-      <a href="https://www.instagram.com/ibracioloni/" target="_blank" rel="noopener">Segui @ibracioloni per la data</a>
-    </div>
+  <div class="ticker">
+    <p class="sr-only">Il truck si sta rifacendo il look: partiamo a breve. Segui @ibracioloni per la data.</p>
+    <div class="ticker-track" aria-hidden="true"><span>Panini da paura</span><span>Salse sempre incluse</span><span>Bacon Boss</span><span>Chicken Boss</span><span>Pistacchioso</span><span>Il truck si sta rifacendo il look</span><span>Sagre, feste, eventi</span><span>Seguici per la data</span><span>Panini da paura</span><span>Salse sempre incluse</span><span>Bacon Boss</span><span>Chicken Boss</span><span>Pistacchioso</span><span>Il truck si sta rifacendo il look</span><span>Sagre, feste, eventi</span><span>Seguici per la data</span></div>
   </div>
 
     <section class="signature" id="firmati" aria-labelledby="firmati-title">
@@ -429,37 +593,41 @@
       </div>
       <!-- PREZZI: segnaposto "€ —,—", da sostituire -->
       <ul class="trio">
-        <li>
+        <li id="bacon-boss" data-panino="bacon-boss" data-hero="assets/hero-bacon-boss.webp">
           <figure>
-            <img src="assets/panino-bacon-boss.jpg" alt="Bacon Boss: doppio smash burger con cheddar, bacon e cipolla rossa" width="1050" height="1400" loading="lazy">
+            <span class="frame"><img src="assets/panino-bacon-boss.jpg" alt="Bacon Boss: doppio smash burger con cheddar, bacon e cipolla rossa" width="1050" height="1400" loading="lazy"></span>
             <figcaption>
-              <h3 class="slant">Bacon Boss</h3>
-              <ul class="ingr"><li>Doppio smash burger, croccante fuori e succoso dentro</li><li>Doppio cheddar fuso</li><li>4 fette di bacon croccante</li><li>Cipolla rossa</li><li>Salsa BBQ</li></ul>
-              <p class="tag"><span>Condimenti a scelta</span><span class="dots"></span><span class="price">€ —,—</span></p>
+              <h3 class="slant"><button class="card-link" type="button" aria-haspopup="dialog">Bacon Boss</button></h3>
+              <p class="desc">Hamburger smashato, bacon, cheddar, cipolla rossa e salsa BBQ</p>
+              <ul class="sizes"><li><span class="item">Singolo<small>1 smash, 2 bacon, 1 cheddar</small></span><span class="dots"></span><span class="price">€ —,—</span></li><li><span class="item">Doppio<small>2 smash, 4 bacon, 2 cheddar</small></span><span class="dots"></span><span class="price">€ —,—</span></li><li><span class="item">Triplo<small>3 smash, 6 bacon, 3 cheddar</small></span><span class="dots"></span><span class="price">€ —,—</span></li></ul>
+              <span class="peek" aria-hidden="true">Guardalo da vicino</span>
             </figcaption>
           </figure>
         </li>
-        <li>
+        <li id="chicken-boss" data-panino="chicken-boss" data-hero="assets/hero-chicken-boss.webp">
           <figure>
-            <img src="assets/panino-chicken-boss.jpg" alt="Chicken Boss: hamburger di pollo fritto con insalata, cheddar e bacon" width="1050" height="1400" loading="lazy">
+            <span class="frame"><img src="assets/panino-chicken-boss.jpg" alt="Chicken Boss: hamburger di pollo fritto con insalata, cheddar e bacon" width="1050" height="1400" loading="lazy"></span>
             <figcaption>
-              <h3 class="slant">Chicken Boss</h3>
-              <ul class="ingr"><li>Hamburger di pollo fritto, dorato e croccante</li><li>Insalata fresca</li><li>Cheddar fuso</li><li>2 fette di bacon croccante</li><li>Salsa teriyaki</li></ul>
-              <p class="tag"><span>Condimenti a scelta</span><span class="dots"></span><span class="price">€ —,—</span></p>
+              <h3 class="slant"><button class="card-link" type="button" aria-haspopup="dialog">Chicken Boss</button></h3>
+              <p class="desc">Hamburger di pollo fritto, bacon, salsa cheddar, insalata e salsa teriyaki</p>
+              <ul class="sizes"><li><span class="item">Singolo<small>1 hamburger di pollo, 2 bacon</small></span><span class="dots"></span><span class="price">€ —,—</span></li><li><span class="item">Doppio<small>2 hamburger di pollo, 4 bacon</small></span><span class="dots"></span><span class="price">€ —,—</span></li></ul>
+              <span class="peek" aria-hidden="true">Guardalo da vicino</span>
             </figcaption>
           </figure>
         </li>
-        <li>
+        <li id="pistacchioso" data-panino="pistacchioso" data-hero="assets/hero-pistacchioso.webp">
           <figure>
-            <img src="assets/panino-pistacchioso.jpg" alt="Pistacchioso: doppio smash burger con scamorza, bacon e granella di pistacchio" width="1050" height="1400" loading="lazy">
+            <span class="frame"><img src="assets/panino-pistacchioso.jpg" alt="Pistacchioso: doppio smash burger con scamorza, bacon e granella di pistacchio" width="1050" height="1400" loading="lazy"></span>
             <figcaption>
-              <h3 class="slant">Pistacchioso</h3>
-              <ul class="ingr"><li>Doppio smash burger</li><li>2 fette di scamorza affumicata</li><li>4 fette di bacon croccante</li><li>Crema al pistacchio e pistacchio sbriciolato</li></ul>
-              <p class="tag"><span>Condimenti a scelta</span><span class="dots"></span><span class="price">€ —,—</span></p>
+              <h3 class="slant"><button class="card-link" type="button" aria-haspopup="dialog">Pistacchioso</button></h3>
+              <p class="desc">Hamburger smashato, bacon, scamorza affumicata, crema al pistacchio e pistacchio sbriciolato</p>
+              <ul class="sizes"><li><span class="item">Singolo<small>1 smash, 2 bacon, 1 scamorza</small></span><span class="dots"></span><span class="price">€ —,—</span></li><li><span class="item">Doppio<small>2 smash, 4 bacon, 2 scamorza</small></span><span class="dots"></span><span class="price">€ —,—</span></li><li><span class="item">Triplo<small>3 smash, 6 bacon, 3 scamorza</small></span><span class="dots"></span><span class="price">€ —,—</span></li></ul>
+              <span class="peek" aria-hidden="true">Guardalo da vicino</span>
             </figcaption>
           </figure>
         </li>
       </ul>
+      <div class="trio-dots" aria-hidden="true"><span class="is-on"></span><span></span><span></span></div>
     </div>
   </section>
 
@@ -470,53 +638,65 @@
           <h2 class="slant" id="menu-title">Il menù</h2>
           <svg class="flourish" viewBox="0 0 180 14" aria-hidden="true"><path d="M2 7c30-8 50 8 80 0s50-8 70 0c8 3 18 4 26-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
         </div>
-        <p>Pochi piatti, fatti bene. <strong>Condimenti e salse sono sempre compresi nel prezzo</strong>, senza sorprese sullo scontrino.</p>
+        <p>Hamburger, coni, panini e piadine. <strong>Le salse sono sempre comprese nel prezzo</strong>, senza sorprese sullo scontrino.</p>
       </div>
 
       <!-- PREZZI: segnaposto "€ —,—", da sostituire con il listino vero -->
       <div class="board">
         <div>
-          <h3>Pollo e patatine</h3>
+          <h3>I nostri coni</h3>
           <ul>
-            <li><span class="item">Cono pollo<small>Straccetti di pollo croccanti</small></span><span class="dots"></span><span class="price">€ —,—</span></li>
-            <li><span class="item">Cono patatine</span><span class="dots"></span><span class="price">€ —,—</span></li>
-            <li><span class="item">Cono pollo e patatine<small>Il più richiesto</small></span><span class="dots"></span><span class="price">€ —,—</span></li>
+            <li><span class="item">Cono con patatine<small>Patatine fritte</small></span><span class="dots"></span><span class="price">€ —,—</span></li>
+            <li><span class="item">Cono pollo misto<small>Nuggets, anelli e tender di pollo</small></span><span class="dots"></span><span class="price">€ —,—</span></li>
+            <li><span class="item">Cono solo nuggets</span><span class="dots"></span><span class="price">€ —,—</span></li>
+            <li><span class="item">Cono solo anelli</span><span class="dots"></span><span class="price">€ —,—</span></li>
+            <li><span class="item">Cono solo tender</span><span class="dots"></span><span class="price">€ —,—</span></li>
+            <li><span class="item">Cono pollo e patatine<small>Patatine, nuggets, anelli e tender</small></span><span class="dots"></span><span class="price">€ —,—</span></li>
           </ul>
         </div>
         <div>
-          <h3>Panini e piadine</h3>
+          <h3>I nostri panini</h3>
+          <h4>Con salamella</h4>
           <ul>
-            <li><span class="item">Panino con hamburger<small>Panino rotondo</small></span><span class="dots"></span><span class="price">€ —,—</span></li>
-            <li><span class="item">Pane artigianale<small>Con salamella o salumi</small></span><span class="dots"></span><span class="price">€ —,—</span></li>
-            <li><span class="item">Piadina<small>Con salamella o salumi</small></span><span class="dots"></span><span class="price">€ —,—</span></li>
+            <li><span class="item">Peperoni grigliati</span><span class="dots"></span><span class="price">€ —,—</span></li>
+            <li><span class="item">Zucchine grigliate</span><span class="dots"></span><span class="price">€ —,—</span></li>
+            <li><span class="item">Melanzane grigliate</span><span class="dots"></span><span class="price">€ —,—</span></li>
+          </ul>
+          <h4>Con salumi</h4>
+          <ul>
+            <li><span class="item">Bresaola, rucola e grana</span><span class="dots"></span><span class="price">€ —,—</span></li>
+            <li><span class="item">Speck e brie</span><span class="dots"></span><span class="price">€ —,—</span></li>
+            <li><span class="item">Cotto e fontina</span><span class="dots"></span><span class="price">€ —,—</span></li>
+            <li><span class="item">Crudo e mozzarella</span><span class="dots"></span><span class="price">€ —,—</span></li>
+            <li><span class="item">Salame e gorgonzola</span><span class="dots"></span><span class="price">€ —,—</span></li>
+          </ul>
+        </div>
+        <div>
+          <h3>Le nostre piadine</h3>
+          <ul>
+            <li><span class="item">Cotto e fontina</span><span class="dots"></span><span class="price">€ —,—</span></li>
+            <li><span class="item">Crudo e mozzarella</span><span class="dots"></span><span class="price">€ —,—</span></li>
+            <li><span class="item">Salame e gorgonzola</span><span class="dots"></span><span class="price">€ —,—</span></li>
+            <li><span class="item">Speck e brie</span><span class="dots"></span><span class="price">€ —,—</span></li>
+          </ul>
+          <h3 class="board-sub">Aggiunte</h3>
+          <ul>
+            <li><span class="item">Formaggio</span><span class="dots"></span><span class="price">€ 1,00</span></li>
+            <li><span class="item">Verdura</span><span class="dots"></span><span class="price">€ 0,50</span></li>
+            <li><span class="item">Salamella</span><span class="dots"></span><span class="price">€ 2,00</span></li>
+            <li><span class="item">Salse</span><span class="dots"></span><span class="price">incluse</span></li>
           </ul>
         </div>
         <div>
           <h3>Bevande</h3>
           <ul>
             <li><span class="item">Acqua<small>Naturale o frizzante</small></span><span class="dots"></span><span class="price">€ —,—</span></li>
-            <li><span class="item">Bibite<small>Coca-Cola, Fanta, Pepsi, Sprite</small></span><span class="dots"></span><span class="price">€ —,—</span></li>
-            <li><span class="item">Birra</span><span class="dots"></span><span class="price">€ —,—</span></li>
+            <li><span class="item">Bibite<small>Coca-Cola, Coca-Cola Zero, Fanta, Sprite, Pepsi, Lemon soda</small></span><span class="dots"></span><span class="price">€ —,—</span></li>
+            <li><span class="item">Thè<small>Limone o pesca</small></span><span class="dots"></span><span class="price">€ —,—</span></li>
+            <li><span class="item">Birre<small>Moretti, Ceres, Heineken, Ichnusa, Beck’s, Corona</small></span><span class="dots"></span><span class="price">€ —,—</span></li>
             <li><span class="item">Caffè</span><span class="dots"></span><span class="price">€ —,—</span></li>
           </ul>
         </div>
-      </div>
-
-    </div>
-  </section>
-
-
-  <section class="family" id="famiglia" aria-labelledby="famiglia-title">
-    <div class="wrap">
-      <div class="duo">
-        <img src="assets/caricatura-1.jpg" alt="Caricatura di uno dei Mirabello che addenta un bastoncino di pollo fritto" width="1000" height="865" loading="lazy">
-        <img src="assets/caricatura-2.jpg" alt="Caricatura di uno dei Mirabello che addenta uno spiedino" width="1000" height="650" loading="lazy">
-      </div>
-      <div>
-        <h2 class="slant" id="famiglia-title">Chi siamo</h2>
-        <svg class="flourish" viewBox="0 0 180 14" aria-hidden="true"><path d="M2 7c30-8 50 8 80 0s50-8 70 0c8 3 18 4 26-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-        <blockquote>“Mirabello è il nostro cognome. I Bracioloni è quello che sappiamo fare meglio.”</blockquote>
-        <p>Siamo una famiglia con la passione per la griglia e per la cucina di strada fatta come si deve: porzioni generose, ingredienti scelti e niente supplementi nascosti. Abbiamo messo tutto su quattro ruote per portarlo dove c'è gente con la fame.</p>
       </div>
     </div>
   </section>
@@ -635,6 +815,30 @@
   </div>
 </footer>
 
+<dialog class="panino-view" id="panino-view" aria-labelledby="pv-name">
+  <div class="pv-grid">
+    <div class="pv-media">
+      <img id="pv-img" alt="" width="1000" height="900">
+      <div class="pv-nav">
+        <button type="button" id="pv-prev" aria-label="Panino precedente">‹</button>
+        <button type="button" id="pv-next" aria-label="Panino successivo">›</button>
+      </div>
+      <span class="pv-count" id="pv-count" aria-hidden="true"></span>
+    </div>
+    <div class="pv-body">
+      <h2 class="slant" id="pv-name"></h2>
+      <p class="desc" id="pv-desc"></p>
+      <ul class="sizes" id="pv-sizes"></ul>
+      <p class="pv-note">Salse incluse, condimenti a scelta.</p>
+      <div class="pv-actions">
+        <a class="btn btn-gold" href="#prenota" id="pv-book">Prenota il truck</a>
+        <a class="btn btn-line" href="#menu" id="pv-menu">Tutto il menù</a>
+      </div>
+    </div>
+  </div>
+  <button class="pv-close" type="button" id="pv-close" aria-label="Chiudi" autofocus>✕</button>
+</dialog>
+
 <div class="quickbar">
   <a class="btn btn-line" href="tel:+393522005199"><svg aria-hidden="true"><use href="#i-phone"/></svg>Chiama</a>
   <a class="btn btn-gold" href="#prenota">Prenota</a>
@@ -643,6 +847,114 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script>
   document.getElementById('year').textContent = new Date().getFullYear();
+
+  /* ===== MENU su telefono ===== */
+  const topBar = document.querySelector('.top');
+  const toggle = topBar.querySelector('.nav-toggle');
+  function setMenu(open) {
+    topBar.classList.toggle('is-open', open);
+    toggle.setAttribute('aria-expanded', String(open));
+    toggle.querySelector('.nav-toggle-label').textContent = open ? 'Chiudi' : 'Menu';
+    document.body.style.overflow = open ? 'hidden' : '';
+  }
+  toggle.addEventListener('click', () => setMenu(!topBar.classList.contains('is-open')));
+  topBar.querySelectorAll('nav a').forEach((a) => a.addEventListener('click', () => setMenu(false)));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && topBar.classList.contains('is-open')) { setMenu(false); toggle.focus(); } });
+  matchMedia('(min-width: 721px)').addEventListener('change', (e) => { if (e.matches) setMenu(false); });
+
+  /* ===== PANINI FIRMATI: puntini del carosello su telefono ===== */
+  const trio = document.querySelector('.trio');
+  const dots = [...document.querySelectorAll('.trio-dots span')];
+  trio.addEventListener('scroll', () => {
+    const items = [...trio.children];
+    const mid = trio.scrollLeft + trio.clientWidth * 0.4;
+    const k = items.reduce((best, li, n) => (Math.abs(li.offsetLeft - mid) < Math.abs(items[best].offsetLeft - mid) ? n : best), 0);
+    dots.forEach((d, n) => d.classList.toggle('is-on', n === k));
+  }, { passive: true });
+
+  /* ===== PANINI FIRMATI: vista ingrandita (dalle card e dal panino in home) ===== */
+  const cards = [...document.querySelectorAll('.trio > li[data-panino]')];
+  const view = document.getElementById('panino-view');
+  let current = 0;
+
+  function showPanino(i) {
+    current = (i + cards.length) % cards.length;
+    const c = cards[current];
+    const name = c.querySelector('.card-link').textContent;
+    document.getElementById('pv-name').textContent = name;
+    const img = document.getElementById('pv-img');
+    img.src = c.dataset.hero; img.alt = name;
+    document.getElementById('pv-desc').textContent = c.querySelector('.desc').textContent;
+    document.getElementById('pv-sizes').innerHTML = c.querySelector('.sizes').innerHTML;
+    document.getElementById('pv-count').textContent = `${current + 1} / ${cards.length}`;
+    history.replaceState(null, '', '#' + c.dataset.panino);
+    // restart the drop-in animation for the new panino
+    img.style.animation = 'none'; img.offsetWidth; img.style.animation = '';
+  }
+  function openPanino(i) {
+    showPanino(i);
+    if (!view.open) view.showModal();
+    stage.pause();
+  }
+  cards.forEach((c, i) => c.querySelector('.card-link').addEventListener('click', () => openPanino(i)));
+  document.getElementById('pv-prev').addEventListener('click', () => showPanino(current - 1));
+  document.getElementById('pv-next').addEventListener('click', () => showPanino(current + 1));
+  document.getElementById('pv-close').addEventListener('click', () => view.close());
+  view.addEventListener('click', (e) => { if (e.target === view) view.close(); }); // click on the backdrop
+  view.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft') showPanino(current - 1);
+    if (e.key === 'ArrowRight') showPanino(current + 1);
+  });
+  view.addEventListener('close', () => { history.replaceState(null, '', '#firmati'); stage.resume(); });
+  ['pv-book', 'pv-menu'].forEach((id) => document.getElementById(id).addEventListener('click', () => view.close()));
+
+  /* ===== HERO: i tre panini si danno il cambio ===== */
+  const stage = (() => {
+    const el = document.getElementById('stage');
+    const plates = [...el.querySelectorAll('.plate')];
+    const buttons = [...el.querySelectorAll('.picker button')];
+    const opener = el.querySelector('.plate-btn');
+    const CYCLE = 4000;
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let i = 0, timer = null, held = false, userPicked = false;
+    el.style.setProperty('--cycle', CYCLE + 'ms');
+
+    function go(n) {
+      if (n === i) return;
+      const out = plates[i];
+      out.classList.remove('is-on'); out.classList.add('is-leaving'); out.setAttribute('aria-hidden', 'true');
+      setTimeout(() => out.classList.remove('is-leaving'), 550);
+      i = (n + plates.length) % plates.length;
+      plates[i].classList.add('is-on'); plates[i].removeAttribute('aria-hidden');
+      buttons.forEach((b, k) => b.setAttribute('aria-pressed', String(k === i)));
+      opener.setAttribute('aria-label', 'Apri il ' + plates[i].alt);
+      restartBar();
+    }
+    function restartBar() { // restart the progress line under the active name
+      el.classList.remove('is-playing'); el.offsetWidth;
+      if (timer) el.classList.add('is-playing');
+    }
+    function play() {
+      if (still || userPicked || held || timer) return;
+      timer = setInterval(() => go(i + 1), CYCLE);
+      restartBar();
+    }
+    function stop() { clearInterval(timer); timer = null; el.classList.remove('is-playing'); }
+
+    buttons.forEach((b, k) => b.addEventListener('click', () => { userPicked = true; stop(); go(k); }));
+    opener.addEventListener('click', () => openPanino(cards.findIndex((c) => c.dataset.panino === plates[i].dataset.panino)));
+    el.addEventListener('pointerenter', () => { held = true; stop(); });
+    el.addEventListener('pointerleave', () => { held = false; play(); });
+    el.addEventListener('focusin', () => { held = true; stop(); });
+    el.addEventListener('focusout', () => { held = false; play(); });
+    document.addEventListener('visibilitychange', () => (document.hidden ? stop() : play()));
+    play();
+    return { pause: () => { held = true; stop(); }, resume: () => { held = false; play(); } };
+  })();
+
+  // a link like …/#pistacchioso opens that panino straight away
+  const deep = cards.findIndex((c) => '#' + c.dataset.panino === location.hash);
+  if (deep >= 0) openPanino(deep);
 
   const form = document.getElementById('prenota');
   const error = document.getElementById('form-error');
