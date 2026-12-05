@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>I Bracioloni · Food truck della famiglia Mirabello</title>
+<meta name="description" content="Pollo fritto, patatine, panini, piadine e salamella. Il food truck della famiglia Mirabello per sagre, feste ed eventi privati.">
+<meta property="og:title" content="I Bracioloni – Panini da paura">
+<meta property="og:description" content="Il food truck della famiglia Mirabello. Prenotalo per la tua festa.">
+<meta property="og:image" content="https://stefano-ferraro.github.io/i-bracioloni/assets/logo.png">
+<meta property="og:url" content="https://stefano-ferraro.github.io/i-bracioloni/">
+<meta name="theme-color" content="#4f161b">
+<link rel="icon" href="assets/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,700;1,700;1,800;1,900&family=Barlow:wght@400;500;600&family=Bodoni+Moda:opsz,wght@6..96,500;6..96,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<style>
+  :root {
+    --burgundy: #4f161b;
+    --burgundy-deep: #380e12;
+    --burgundy-lift: #64212a;
+    --gold: #d9b565;
+    --gold-light: #f2dc9b;
+    --gold-dark: #a9802f;
+    --cream: #f7ecd4;
+    --gold-gradient: linear-gradient(100deg, #a9802f 0%, #f2dc9b 45%, #c99a45 70%, #f2dc9b 100%);
+
+    --f-display: "Barlow Condensed", "Arial Narrow", sans-serif;
+    --f-serif: "Bodoni Moda", "Didot", Georgia, serif;
+    --f-body: "Barlow", system-ui, sans-serif;
+
+    --wrap: 1180px;
+    --pad: clamp(20px, 5vw, 56px);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--burgundy);
+    color: var(--cream);
+    font-family: var(--f-body);
+    font-size: 1.0625rem;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  img { max-width: 100%; display: block; }
+  a { color: inherit; }
+  :focus-visible { outline: 3px solid var(--gold-light); outline-offset: 3px; border-radius: 2px; }
+
+  .wrap { max-width: var(--wrap); margin: 0 auto; padding: 0 var(--pad); }
+
+  /* The poster voice: slanted condensed gold, borrowed from their own menu */
+  .slant {
+    font-family: var(--f-display);
+    font-style: italic;
+    font-weight: 900;
+    text-transform: uppercase;
+    line-height: .86;
+    letter-spacing: -.01em;
+    background: var(--gold-gradient);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    margin: 0;
+  }
+  h2.slant { font-size: clamp(3rem, 8vw, 6.25rem); }
+
+  .flourish {
+    display: block;
+    width: 180px;
+    height: 14px;
+    margin-top: 14px;
+    color: var(--gold);
+  }
+
+  /* ---------- buttons ---------- */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: .55em;
+    font-family: var(--f-display);
+    font-weight: 700;
+    font-size: 1.2rem;
+    letter-spacing: .02em;
+    text-decoration: none;
+    padding: .7em 1.4em .72em;
+    border-radius: 999px;
+    border: 2px solid var(--gold);
+    cursor: pointer;
+    transition: background-color .2s, color .2s, transform .2s;
+  }
+  .btn svg { width: 1.1em; height: 1.1em; flex: none; }
+  .btn-gold { background: var(--gold); color: var(--burgundy-deep); }
+  .btn-gold:hover { background: var(--gold-light); border-color: var(--gold-light); }
+  .btn-line { background: transparent; color: var(--gold-light); }
+  .btn-line:hover { background: rgba(217,181,101,.12); }
+  .btn:active { transform: translateY(1px); }
+
+  /* ---------- header ---------- */
+  .top {
+    position: sticky; top: 0; z-index: 20;
+    background: rgba(79,22,27,.92);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid rgba(217,181,101,.22);
+  }
+  .top .wrap { display: flex; align-items: center; justify-content: space-between; height: 68px; gap: 20px; }
+  .brand { display: flex; align-items: center; gap: 12px; text-decoration: none; }
+  .brand img { width: 44px; height: 44px; border-radius: 50%; }
+  .brand span { font-family: var(--f-serif); font-weight: 700; font-size: 1.2rem; letter-spacing: .08em; color: var(--gold-light); }
+  .top nav { display: flex; align-items: center; gap: clamp(14px, 2.4vw, 32px); }
+  .top nav a:not(.btn) {
+    font-family: var(--f-display); font-weight: 500; font-size: 1.15rem;
+    text-decoration: none; color: var(--cream); opacity: .85;
+  }
+  .top nav a:not(.btn):hover { opacity: 1; color: var(--gold-light); }
+  .top .btn { font-size: 1.05rem; padding: .5em 1.1em; }
+
+  /* ---------- hero ---------- */
+  .hero { position: relative; overflow: hidden; padding: clamp(48px, 8vw, 110px) 0 clamp(56px, 8vw, 100px); }
+  .hero::before { /* the light beam from their menu poster */
+    content: ""; position: absolute; inset: -40% -10% -10% -20%;
+    -webkit-mask-image: radial-gradient(ellipse 70% 80% at 0 0, #000 30%, transparent 75%);
+    mask-image: radial-gradient(ellipse 70% 80% at 0 0, #000 30%, transparent 75%);
+    background: conic-gradient(from 115deg at 0 0, transparent 0deg, rgba(242,220,155,.13) 14deg, transparent 30deg, rgba(242,220,155,.08) 42deg, transparent 58deg);
+    pointer-events: none;
+  }
+  .hero .wrap { position: relative; display: grid; grid-template-columns: 1.25fr .9fr; align-items: center; gap: clamp(32px, 5vw, 72px); }
+  .hero h1 { font-size: clamp(4.4rem, 14.5vw, 11.5rem); }
+  .hero h1 span { display: block; }
+  .hero h1 span:nth-child(2) { padding-left: .5em; }
+  .hero-copy p {
+    max-width: 30em; font-size: 1.2rem; margin: 28px 0 32px; color: var(--cream);
+  }
+  .hero-actions { display: flex; flex-wrap: wrap; gap: 14px; }
+
+  .seal { position: relative; justify-self: center; width: min(100%, 440px); aspect-ratio: 1; }
+  .seal img {
+    width: 100%; height: 100%; border-radius: 50%;
+    clip-path: circle(49.4%);
+    box-shadow: 0 30px 80px rgba(20,4,6,.55);
+  }
+  .stamp {
+    position: absolute; right: -4%; bottom: 4%;
+    width: 150px; aspect-ratio: 1; border-radius: 50%;
+    background: var(--gold); color: var(--burgundy-deep);
+    display: grid; place-content: center; text-align: center;
+    font-family: var(--f-display); font-style: italic; font-weight: 800;
+    font-size: 1.25rem; line-height: 1.02; text-transform: uppercase;
+    transform: rotate(-12deg);
+    box-shadow: 0 0 0 6px var(--burgundy), 0 0 0 8px var(--gold);
+  }
+  .stamp small { display: block; font-size: .72em; font-weight: 700; margin-top: 4px; }
+
+  /* one orchestrated entrance */
+  @media (prefers-reduced-motion: no-preference) {
+    .hero h1 span { animation: punch .7s cubic-bezier(.2,.9,.25,1.15) both; }
+    .hero h1 span:nth-child(2) { animation-delay: .12s; }
+    .seal { animation: rise .9s .2s cubic-bezier(.2,.8,.2,1) both; }
+    .stamp { animation: slap .45s .85s cubic-bezier(.3,1.6,.5,1) both; }
+    @keyframes punch { from { opacity: 0; transform: translateX(-40px) skewX(-8deg); } }
+    @keyframes rise  { from { opacity: 0; transform: translateY(30px) scale(.96); } }
+    @keyframes slap  { from { opacity: 0; transform: rotate(-30deg) scale(1.6); } }
+  }
+
+  /* ---------- status ribbon ---------- */
+  .ribbon {
+    background: var(--gold-gradient);
+    color: var(--burgundy-deep);
+    font-family: var(--f-display); font-style: italic; font-weight: 700;
+    font-size: clamp(1.15rem, 2.2vw, 1.5rem);
+  }
+  .ribbon .wrap { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; justify-content: space-between; padding-top: 14px; padding-bottom: 14px; }
+  .ribbon a { font-weight: 800; text-underline-offset: 3px; }
+
+  /* ---------- menu board ---------- */
+  section { padding: clamp(72px, 10vw, 130px) 0; }
+  .menu { background: var(--burgundy-deep); }
+  .menu-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 24px; margin-bottom: clamp(40px, 6vw, 70px); }
+  .menu-head p { max-width: 24em; margin: 0; font-size: 1.1rem; }
+  .menu-head strong { color: var(--gold-light); font-weight: 600; }
+
+  .board { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(36px, 5vw, 64px); }
+  .board h3 {
+    font-family: var(--f-display); font-style: italic; font-weight: 800;
+    font-size: 2rem; line-height: 1; text-transform: uppercase;
+    color: var(--gold); margin: 0 0 22px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .board h3::before { /* the ▶ marker from their poster */
+    content: ""; width: 0; height: 0;
+    border-left: 16px solid var(--gold);
+    border-top: 11px solid transparent; border-bottom: 11px solid transparent;
+  }
+  .board ul { list-style: none; margin: 0; padding: 0; }
+  .board li { display: flex; align-items: baseline; gap: 10px; padding: 11px 0; }
+  .board li + li { border-top: 1px solid rgba(217,181,101,.14); }
+  .board .item { font-family: var(--f-display); font-weight: 500; font-size: 1.35rem; line-height: 1.15; }
+  .board .item small { display: block; font-family: var(--f-body); font-size: .95rem; opacity: .7; margin-top: 2px; }
+  .board .dots { flex: 1; border-bottom: 2px dotted rgba(217,181,101,.45); transform: translateY(-5px); min-width: 20px; }
+  .board .price { font-family: var(--f-display); font-weight: 700; font-size: 1.35rem; color: var(--gold-light); font-variant-numeric: tabular-nums; }
+
+
+  /* ---------- signature panini ---------- */
+  .signature-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 24px; margin-bottom: clamp(40px, 6vw, 72px); }
+  .signature-head p { max-width: 26em; margin: 0; font-size: 1.1rem; }
+  .trio { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(24px, 3.5vw, 48px); align-items: start; }
+  .trio > li:nth-child(2) { margin-top: clamp(0px, 5vw, 64px); } /* staggered, like plates on a counter */
+  .trio figure { margin: 0; }
+  .trio img {
+    width: 100%; height: auto; aspect-ratio: 4/5; object-fit: cover; object-position: 50% 45%;
+    border-radius: 20px; background: var(--burgundy-deep);
+    box-shadow: 0 26px 60px rgba(20,4,6,.45);
+  }
+  .trio h3 { font-size: clamp(2.6rem, 4.4vw, 3.6rem); margin: 26px 0 14px; }
+  .trio .ingr { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 4px; }
+  .trio .ingr li { padding-left: 20px; position: relative; }
+  .trio .ingr li::before { content: ""; position: absolute; left: 2px; top: .62em; width: 7px; height: 7px; border-radius: 50%; background: var(--gold); }
+  .trio .tag { display: flex; align-items: baseline; gap: 10px; }
+  .trio .tag .dots { flex: 1; border-bottom: 2px dotted rgba(217,181,101,.45); transform: translateY(-5px); }
+  .trio .tag .price { font-family: var(--f-display); font-weight: 700; font-size: 1.6rem; color: var(--gold-light); }
+  .trio .tag span:first-child { font-family: var(--f-display); font-size: 1.15rem; opacity: .8; }
+
+  /* ---------- events ---------- */
+  .events .wrap { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(40px, 6vw, 90px); align-items: start; }
+  .events-copy p { max-width: 30em; font-size: 1.1rem; }
+  .occasions { list-style: none; padding: 0; margin: 28px 0 0; display: flex; flex-wrap: wrap; gap: 10px; }
+  .occasions li {
+    font-family: var(--f-display); font-weight: 700; font-size: 1.15rem;
+    padding: .35em .95em; border-radius: 999px;
+    background: var(--burgundy-lift); color: var(--gold-light);
+  }
+
+  .booking {
+    background: var(--cream); color: var(--burgundy-deep);
+    border-radius: 22px; padding: clamp(26px, 4vw, 40px);
+    box-shadow: 0 24px 60px rgba(20,4,6,.35);
+  }
+  .booking h3 { font-family: var(--f-serif); font-weight: 700; font-size: 1.75rem; line-height: 1.15; margin: 0 0 6px; }
+  .booking > p { margin: 0 0 22px; opacity: .8; }
+  .field { display: grid; gap: 6px; margin-bottom: 16px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .field label { font-weight: 600; font-size: .95rem; }
+  .field input, .field select, .field textarea {
+    font: inherit; font-size: 1rem; color: var(--burgundy-deep);
+    background: #fffaf0; border: 1.5px solid #d8c39a; border-radius: 10px;
+    padding: 11px 13px; width: 100%;
+  }
+  .field textarea { min-height: 84px; resize: vertical; }
+  .field input:focus, .field select:focus, .field textarea:focus { outline: none; border-color: var(--burgundy); box-shadow: 0 0 0 3px rgba(79,22,27,.18); }
+  .booking .btn { width: 100%; justify-content: center; background: #1f8f4e; border-color: #1f8f4e; color: #fff; margin-top: 6px; }
+  .booking .btn:hover { background: #18773f; border-color: #18773f; }
+  .booking .alt { font-size: .95rem; text-align: center; margin: 14px 0 0; }
+  .booking .alt a { font-weight: 600; }
+  .form-error { color: #a1141f; font-weight: 600; font-size: .95rem; margin: 0 0 10px; min-height: 1.2em; }
+
+  /* ---------- family ---------- */
+  .family .wrap { display: grid; grid-template-columns: .95fr 1.05fr; gap: clamp(40px, 6vw, 90px); align-items: center; }
+  /* the two caricatures, slapped on like stickers */
+  .duo { position: relative; display: grid; }
+  .duo img {
+    width: 82%; height: auto; border-radius: 20px; background: #000;
+    border: 3px solid var(--gold);
+    box-shadow: 0 24px 50px rgba(20,4,6,.5);
+  }
+  .duo img:first-child { transform: rotate(-3deg); }
+  .duo img:last-child { justify-self: end; margin-top: -14%; transform: rotate(2.5deg); }
+  .family blockquote {
+    margin: 30px 0 0; font-family: var(--f-serif); font-weight: 500;
+    font-size: clamp(1.5rem, 2.6vw, 2rem); line-height: 1.3; color: var(--gold-light);
+    max-width: 22em;
+  }
+  .family p { max-width: 32em; font-size: 1.1rem; }
+
+  /* ---------- where ---------- */
+  .where { background: var(--burgundy-deep); }
+  .where-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 24px; margin-bottom: clamp(32px, 5vw, 56px); }
+  .where-head p { max-width: 26em; margin: 0; font-size: 1.1rem; }
+  .where-grid { display: grid; grid-template-columns: 1.55fr 1fr; gap: clamp(20px, 3vw, 36px); align-items: stretch; }
+  #map {
+    position: relative; z-index: 0; /* keep Leaflet's layers under the sticky header */
+    min-height: 480px; border-radius: 22px; overflow: hidden;
+    border: 2px solid rgba(217,181,101,.35);
+    background: var(--burgundy);
+  }
+  #map .leaflet-tile-pane { filter: sepia(.35) saturate(.85) contrast(.95); }
+  .leaflet-container { font-family: var(--f-body); }
+  .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--cream); color: var(--burgundy-deep); }
+  .leaflet-popup-content { margin: 12px 16px; font-size: .95rem; line-height: 1.4; }
+  .leaflet-popup-content b { font-family: var(--f-display); font-size: 1.2rem; display: block; }
+  .truck-pin {
+    width: 34px; height: 34px; border-radius: 50% 50% 50% 0;
+    transform: rotate(-45deg);
+    background: var(--gold); border: 3px solid var(--burgundy-deep);
+    box-shadow: 0 4px 12px rgba(20,4,6,.45);
+  }
+  .truck-pin.is-today { background: var(--gold-light); width: 44px; height: 44px; box-shadow: 0 0 0 6px rgba(242,220,155,.35), 0 4px 12px rgba(20,4,6,.45); }
+
+  .stops { display: flex; flex-direction: column; gap: 12px; }
+  .now {
+    background: var(--gold-gradient); color: var(--burgundy-deep);
+    border-radius: 18px; padding: 20px 22px;
+  }
+  .now .when { font-family: var(--f-display); font-style: italic; font-weight: 800; font-size: 1.5rem; text-transform: uppercase; line-height: 1; margin: 0 0 8px; }
+  .now .place { font-family: var(--f-serif); font-weight: 700; font-size: 1.5rem; line-height: 1.15; margin: 0; }
+  .now .addr { margin: 4px 0 14px; }
+  .now a { font-weight: 600; }
+  .stops h3 { font-family: var(--f-display); font-weight: 700; font-size: 1.3rem; color: var(--gold); margin: 10px 0 0; }
+  .stops ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .stop {
+    width: 100%; text-align: left; font: inherit; color: var(--cream); cursor: pointer;
+    display: grid; grid-template-columns: 62px 1fr; gap: 14px; align-items: center;
+    background: var(--burgundy); border: 1px solid rgba(217,181,101,.2); border-radius: 14px;
+    padding: 12px 14px;
+  }
+  .stop:hover { border-color: var(--gold); }
+  .stop .date { text-align: center; font-family: var(--f-display); line-height: 1; color: var(--gold-light); }
+  .stop .date b { display: block; font-size: 1.9rem; font-weight: 700; }
+  .stop .date span { font-size: .95rem; }
+  .stop .info strong { display: block; font-family: var(--f-display); font-weight: 500; font-size: 1.25rem; line-height: 1.15; }
+  .stop .info span { font-size: .92rem; opacity: .75; }
+  .stops .empty { margin: 0; padding: 20px; border: 2px dashed rgba(217,181,101,.4); border-radius: 14px; }
+  .stops .follow { margin-top: auto; padding-top: 10px; }
+
+  /* ---------- footer ---------- */
+  footer { background: var(--burgundy-deep); border-top: 1px solid rgba(217,181,101,.22); padding: 56px 0 40px; }
+  footer .wrap { display: grid; grid-template-columns: auto 1fr auto; gap: 32px 56px; align-items: start; }
+  footer img { width: 88px; border-radius: 50%; }
+  footer h4 { font-family: var(--f-display); font-weight: 700; font-size: 1.2rem; color: var(--gold); margin: 0 0 8px; }
+  footer ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+  footer a { text-decoration: none; }
+  footer a:hover { color: var(--gold-light); text-decoration: underline; }
+  .cols { display: flex; flex-wrap: wrap; gap: 32px 64px; }
+  .legal { grid-column: 1 / -1; font-size: .9rem; opacity: .6; margin: 12px 0 0; }
+
+  /* ---------- mobile quick bar ---------- */
+  .quickbar { display: none; }
+
+  @media (max-width: 920px) {
+    .hero .wrap, .events .wrap, .family .wrap, .where-grid { grid-template-columns: 1fr; }
+    #map { min-height: 340px; }
+    .seal { width: min(78%, 360px); }
+    .board { grid-template-columns: 1fr; }
+    .trio { grid-template-columns: 1fr; max-width: 460px; }
+    .trio > li:nth-child(2) { margin-top: 0; }
+    .duo { max-width: 520px; }
+    footer .wrap { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 720px) {
+    .top nav a:not(.btn) { display: none; }
+    .brand span { font-size: 1.05rem; }
+    .row { grid-template-columns: 1fr; }
+    .top nav .btn { display: none; }
+    .brand span { white-space: nowrap; }
+    .hero h1 { font-size: 23vw; }
+    .stamp { width: 104px; font-size: .92rem; right: -10%; bottom: -8%; }
+    body { padding-bottom: 72px; }
+    .quickbar {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+      padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+      background: rgba(56,14,18,.96); border-top: 1px solid rgba(217,181,101,.3);
+    }
+    .quickbar .btn { justify-content: center; font-size: 1.1rem; padding: .6em .8em; }
+  }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-wa" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2c-1.5 0-3-.4-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z"/></symbol>
+  <symbol id="i-ig" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" d="M7 2.5h10A4.5 4.5 0 0 1 21.5 7v10a4.5 4.5 0 0 1-4.5 4.5H7A4.5 4.5 0 0 1 2.5 17V7A4.5 4.5 0 0 1 7 2.5Z"/><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.4" cy="6.6" r="1.2" fill="currentColor"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path fill="currentColor" d="M6.6 10.8a15.2 15.2 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1l-2.3 2.2Z"/></symbol>
+</svg>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="I Bracioloni, torna su">
+      <img src="assets/logo.png" alt="">
+      <span>I BRACIOLONI</span>
+    </a>
+    <nav aria-label="Principale">
+      <a href="#firmati">Panini</a>
+      <a href="#menu">Menù</a>
+      <a href="#famiglia">Chi siamo</a>
+      <a href="#dove">Dove siamo</a>
+      <a href="#eventi">Eventi</a>
+      <a class="btn btn-gold" href="#prenota">Prenota il truck</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="wrap">
+      <div class="hero-copy">
+        <h1 class="slant" id="hero-title"><span>Panini</span><span>da paura.</span></h1>
+        <p>Pollo fritto croccante, patatine, braciole, salamella e piadine. Il food truck della famiglia Mirabello, alle sagre, alle feste e al tuo evento.</p>
+        <div class="hero-actions">
+          <a class="btn btn-gold" href="#prenota">Prenota per il tuo evento</a>
+          <a class="btn btn-line" href="#menu">Guarda il menù</a>
+        </div>
+      </div>
+      <div class="seal">
+        <img src="assets/logo.png" alt="Logo I Bracioloni Mirabello: coltello e mannaia incrociati" width="950" height="950">
+        <div class="stamp" aria-label="Salse sempre incluse">Salse<br>sempre<br>incluse</div>
+      </div>
+    </div>
+  </section>
+
+  <div class="ribbon">
+    <div class="wrap">
+      <span>Il truck si sta rifacendo il look. Partiamo a breve!</span>
+      <a href="https://www.instagram.com/ibracioloni/" target="_blank" rel="noopener">Segui @ibracioloni per la data</a>
+    </div>
+  </div>
+
+    <section class="signature" id="firmati" aria-labelledby="firmati-title">
+    <div class="wrap">
+      <div class="signature-head">
+        <div>
+          <h2 class="slant" id="firmati-title">I panini firmati</h2>
+          <svg class="flourish" viewBox="0 0 180 14" aria-hidden="true"><path d="M2 7c30-8 50 8 80 0s50-8 70 0c8 3 18 4 26-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </div>
+        <p>Tre panini nati nella nostra cucina, tutti con pane rotondo morbido e senza sesamo. Bacon Boss, Chicken Boss o Pistacchioso: quale provi per primo?</p>
+      </div>
+      <!-- PREZZI: segnaposto "€ —,—", da sostituire -->
+      <ul class="trio">
+        <li>
+          <figure>
+            <img src="assets/panino-bacon-boss.jpg" alt="Bacon Boss: doppio smash burger con cheddar, bacon e cipolla rossa" width="1050" height="1400" loading="lazy">
+            <figcaption>
+              <h3 class="slant">Bacon Boss</h3>
+              <ul class="ingr"><li>Doppio smash burger, croccante fuori e succoso dentro</li><li>Doppio cheddar fuso</li><li>4 fette di bacon croccante</li><li>Cipolla rossa</li><li>Salsa BBQ</li></ul>
+              <p class="tag"><span>Condimenti a scelta</span><span class="dots"></span><span class="price">€ —,—</span></p>
+            </figcaption>
+          </figure>
+        </li>
+        <li>
+          <figure>
+            <img src="assets/panino-chicken-boss.jpg" alt="Chicken Boss: hamburger di pollo fritto con insalata, cheddar e bacon" width="1050" height="1400" loading="lazy">
+            <figcaption>
+              <h3 class="slant">Chicken Boss</h3>
+              <ul class="ingr"><li>Hamburger di pollo fritto, dorato e croccante</li><li>Insalata fresca</li><li>Cheddar fuso</li><li>2 fette di bacon croccante</li><li>Salsa teriyaki</li></ul>
+              <p class="tag"><span>Condimenti a scelta</span><span class="dots"></span><span class="price">€ —,—</span></p>
+            </figcaption>
+          </figure>
+        </li>
+        <li>
+          <figure>
+            <img src="assets/panino-pistacchioso.jpg" alt="Pistacchioso: doppio smash burger con scamorza, bacon e granella di pistacchio" width="1050" height="1400" loading="lazy">
+            <figcaption>
+              <h3 class="slant">Pistacchioso</h3>
+              <ul class="ingr"><li>Doppio smash burger</li><li>2 fette di scamorza affumicata</li><li>4 fette di bacon croccante</li><li>Crema al pistacchio e pistacchio sbriciolato</li></ul>
+              <p class="tag"><span>Condimenti a scelta</span><span class="dots"></span><span class="price">€ —,—</span></p>
+            </figcaption>
+          </figure>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="menu" id="menu" aria-labelledby="menu-title">
+    <div class="wrap">
+      <div class="menu-head">
+        <div>
+          <h2 class="slant" id="menu-title">Il menù</h2>
+          <svg class="flourish" viewBox="0 0 180 14" aria-hidden="true"><path d="M2 7c30-8 50 8 80 0s50-8 70 0c8 3 18 4 26-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </div>
+        <p>Pochi piatti, fatti bene. <strong>Condimenti e salse sono sempre compresi nel prezzo</strong>, senza sorprese sullo scontrino.</p>
+      </div>
+
+      <!-- PREZZI: segnaposto "€ —,—", da sostituire con il listino vero -->
+      <div class="board">
+        <div>
+          <h3>Pollo e patatine</h3>
+          <ul>
+            <li><span class="item">Cono pollo<small>Straccetti di pollo croccanti</small></span><span class="dots"></span><span class="price">€ —,—</span></li>
+            <li><span class="item">Cono patatine</span><span class="dots"></span><span class="price">€ —,—</span></li>
+            <li><span class="item">Cono pollo e patatine<small>Il più richiesto</small></span><span class="dots"></span><span class="price">€ —,—</span></li>
+          </ul>
+        </div>
+        <div>
+          <h3>Panini e piadine</h3>
+          <ul>
+            <li><span class="item">Panino con hamburger<small>Panino rotondo</small></span><span class="dots"></span><span class="price">€ —,—</span></li>
+            <li><span class="item">Pane artigianale<small>Con salamella o salumi</small></span><span class="dots"></span><span class="price">€ —,—</span></li>
+            <li><span class="item">Piadina<small>Con salamella o salumi</small></span><span class="dots"></span><span class="price">€ —,—</span></li>
+          </ul>
+        </div>
+        <div>
+          <h3>Bevande</h3>
+          <ul>
+            <li><span class="item">Acqua<small>Naturale o frizzante</small></span><span class="dots"></span><span class="price">€ —,—</span></li>
+            <li><span class="item">Bibite<small>Coca-Cola, Fanta, Pepsi, Sprite</small></span><span class="dots"></span><span class="price">€ —,—</span></li>
+            <li><span class="item">Birra</span><span class="dots"></span><span class="price">€ —,—</span></li>
+            <li><span class="item">Caffè</span><span class="dots"></span><span class="price">€ —,—</span></li>
+          </ul>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+
+  <section class="family" id="famiglia" aria-labelledby="famiglia-title">
+    <div class="wrap">
+      <div class="duo">
+        <img src="assets/caricatura-1.jpg" alt="Caricatura di uno dei Mirabello che addenta un bastoncino di pollo fritto" width="1000" height="865" loading="lazy">
+        <img src="assets/caricatura-2.jpg" alt="Caricatura di uno dei Mirabello che addenta uno spiedino" width="1000" height="650" loading="lazy">
+      </div>
+      <div>
+        <h2 class="slant" id="famiglia-title">Chi siamo</h2>
+        <svg class="flourish" viewBox="0 0 180 14" aria-hidden="true"><path d="M2 7c30-8 50 8 80 0s50-8 70 0c8 3 18 4 26-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <blockquote>“Mirabello è il nostro cognome. I Bracioloni è quello che sappiamo fare meglio.”</blockquote>
+        <p>Siamo una famiglia con la passione per la griglia e per la cucina di strada fatta come si deve: porzioni generose, ingredienti scelti e niente supplementi nascosti. Abbiamo messo tutto su quattro ruote per portarlo dove c'è gente con la fame.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="where" id="dove" aria-labelledby="dove-title">
+    <div class="wrap">
+      <div class="where-head">
+        <div>
+          <h2 class="slant" id="dove-title">Dove siamo</h2>
+          <svg class="flourish" viewBox="0 0 180 14" aria-hidden="true"><path d="M2 7c30-8 50 8 80 0s50-8 70 0c8 3 18 4 26-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </div>
+        <p>Sagre, piazze e feste: qui trovi dove siamo oggi e le prossime tappe del truck.</p>
+      </div>
+      <div class="where-grid">
+        <div id="map" role="region" aria-label="Mappa delle tappe del truck"></div>
+        <div class="stops" id="stops" aria-live="polite">
+          <p class="empty">Carico le tappe…</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="events" id="eventi" aria-labelledby="eventi-title">
+    <div class="wrap">
+      <div class="events-copy">
+        <h2 class="slant" id="eventi-title">La festa<br>la portiamo noi.</h2>
+        <svg class="flourish" viewBox="0 0 180 14" aria-hidden="true"><path d="M2 7c30-8 50 8 80 0s50-8 70 0c8 3 18 4 26-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <p>Arriviamo con il truck, cuciniamo sul posto e serviamo i tuoi ospiti finché c'è fame. Tu pensi alla musica, al resto pensiamo noi.</p>
+        <p>Raccontaci data, luogo e quante persone aspetti: ti rispondiamo su WhatsApp con un preventivo.</p>
+        <ul class="occasions" aria-label="Occasioni">
+          <li>Sagre</li><li>Compleanni</li><li>Matrimoni</li><li>Feste di paese</li><li>Eventi aziendali</li><li>Feste private</li>
+        </ul>
+      </div>
+
+      <form class="booking" id="prenota" novalidate aria-labelledby="prenota-title">
+        <h3 id="prenota-title">Chiedi un preventivo</h3>
+        <p>Il messaggio si apre su WhatsApp, già scritto. Devi solo inviarlo.</p>
+        <div class="field">
+          <label for="f-nome">Il tuo nome</label>
+          <input id="f-nome" name="nome" autocomplete="name" required>
+        </div>
+        <div class="row">
+          <div class="field">
+            <label for="f-data">Data dell'evento</label>
+            <input id="f-data" name="data" type="date">
+          </div>
+          <div class="field">
+            <label for="f-ospiti">Ospiti (circa)</label>
+            <select id="f-ospiti" name="ospiti">
+              <option>Fino a 50</option>
+              <option>50–100</option>
+              <option>100–250</option>
+              <option>Più di 250</option>
+            </select>
+          </div>
+        </div>
+        <div class="row">
+          <div class="field">
+            <label for="f-tipo">Tipo di evento</label>
+            <select id="f-tipo" name="tipo">
+              <option>Festa privata</option>
+              <option>Compleanno</option>
+              <option>Matrimonio</option>
+              <option>Sagra / festa di paese</option>
+              <option>Evento aziendale</option>
+              <option>Altro</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="f-luogo">Luogo</label>
+            <input id="f-luogo" name="luogo" placeholder="Città o paese">
+          </div>
+        </div>
+        <div class="field">
+          <label for="f-note">Altro da sapere</label>
+          <textarea id="f-note" name="note" placeholder="Orari, richieste particolari…"></textarea>
+        </div>
+        <p class="form-error" id="form-error" role="alert"></p>
+        <button class="btn" type="submit"><svg aria-hidden="true"><use href="#i-wa"/></svg>Invia su WhatsApp</button>
+        <p class="alt">Preferisci chiamare? <a href="tel:+393522005199">352 200 5199</a><br>Oppure scrivi a <a href="mailto:ibracioloni@gmail.com">ibracioloni@gmail.com</a></p>
+      </form>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <img src="assets/logo.png" alt="I Bracioloni Mirabello">
+    <div class="cols">
+      <div>
+        <h4>Contatti</h4>
+        <ul>
+          <li><a href="tel:+393522005199">352 200 5199</a></li>
+          <li><a href="https://wa.me/393522005199" target="_blank" rel="noopener">WhatsApp</a></li>
+          <li><a href="mailto:ibracioloni@gmail.com">ibracioloni@gmail.com</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Seguici</h4>
+        <ul>
+          <li><a href="https://www.instagram.com/ibracioloni/" target="_blank" rel="noopener">Instagram</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Il truck</h4>
+        <ul>
+          <li><a href="#menu">Menù</a></li>
+          <li><a href="#prenota">Prenota per un evento</a></li>
+        </ul>
+      </div>
+    </div>
+    <!-- P.IVA DI ESEMPIO: da sostituire -->
+    <p class="legal">© <span id="year">2026</span> I Bracioloni di Mirabello · P.IVA 00000000000</p>
+  </div>
+</footer>
+
+<div class="quickbar">
+  <a class="btn btn-line" href="tel:+393522005199"><svg aria-hidden="true"><use href="#i-phone"/></svg>Chiama</a>
+  <a class="btn btn-gold" href="#prenota">Prenota</a>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>
+  document.getElementById('year').textContent = new Date().getFullYear();
+
+  const form = document.getElementById('prenota');
+  const error = document.getElementById('form-error');
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const d = Object.fromEntries(new FormData(form));
+    if (!d.nome.trim()) {
+      error.textContent = 'Scrivi il tuo nome, così sappiamo chi ci contatta.';
+      form.nome.focus();
+      return;
+    }
+    error.textContent = '';
+    const date = d.data ? new Date(d.data + 'T12:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' }) : 'da definire';
+    const lines = [
+      `Ciao Bracioloni! Sono ${d.nome.trim()} e vorrei un preventivo.`,
+      `• Evento: ${d.tipo}`,
+      `• Data: ${date}`,
+      `• Luogo: ${d.luogo.trim() || 'da definire'}`,
+      `• Ospiti: ${d.ospiti}`,
+    ];
+    if (d.note.trim()) lines.push(`• Note: ${d.note.trim()}`);
+    window.open('https://wa.me/393522005199?text=' + encodeURIComponent(lines.join('\n')), '_blank', 'noopener');
+  });
+  /* ================= DOVE SIAMO =================
+     Le tappe arrivano da un Foglio Google pubblicato come CSV.
+     Colonne: Data | Dalle | Alle | Posto | Indirizzo | Coordinate | Note (+ Stato, ignorata)
+     SHEET_CSV_URL è il link "Pubblica sul web → CSV" del foglio «Tappe». */
+  const SHEET_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRgq2178ynu3rOs7I7JoJqxHvVTiCBoMdUBLJIPv3kTB5To5zlNuvhE0CeTb08PXY7ahDD7yyuE2d0q/pub?gid=329158324&single=true&output=csv';
+
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const isoDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+
+  function parseCSV(text) {
+    let rows = []; let row = [], field = '', q = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (q) {
+        if (c === '"' && text[i + 1] === '"') { field += '"'; i++; }
+        else if (c === '"') q = false;
+        else field += c;
+      } else if (c === '"') q = true;
+      else if (c === ',') { row.push(field); field = ''; }
+      else if (c === '\n' || c === '\r') {
+        if (c === '\r' && text[i + 1] === '\n') i++;
+        row.push(field); rows.push(row); row = []; field = '';
+      } else field += c;
+    }
+    if (field || row.length) { row.push(field); rows.push(row); }
+    // Il foglio può avere un titolo sopra: le intestazioni sono la prima riga con "Data" e "Coordinate"
+    const hi = rows.findIndex((r) => { const l = r.map((h) => h.trim().toLowerCase()); return l.includes('data') && l.includes('coordinate'); });
+    if (hi < 0) return [];
+    const head = rows[hi].map((h) => h.trim().toLowerCase());
+    rows = rows.slice(hi + 1);
+    return rows.filter((r) => r.some((v) => v.trim())).map((r) => Object.fromEntries(head.map((h, i) => [h, (r[i] || '').trim()])));
+  }
+
+  function parseDate(v) {
+    let m = v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+    if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+    m = v.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})/);
+    if (m) return `${m[3].length === 2 ? '20' + m[3] : m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+    return null;
+  }
+
+  // Accetta "44.8353, 11.6197" (copiato da Google Maps) o un link che contiene le coordinate
+  function parseCoords(v) {
+    const m = v.match(/(-?\d{1,2}[.,]\d+)\s*[,;\s]\s*(-?\d{1,3}[.,]\d+)/);
+    return m ? [parseFloat(m[1].replace(',', '.')), parseFloat(m[2].replace(',', '.'))] : null;
+  }
+
+  function normalize(raw) {
+    const today = isoDay(new Date());
+    return raw.map((r) => ({
+      day: parseDate(r.data || ''),
+      from: r.dalle || '', to: r.alle || '',
+      place: r.posto || 'Tappa', address: r.indirizzo || '', note: r.note || '',
+      ll: parseCoords(r.coordinate || ''),
+    }))
+    .filter((s) => s.day && s.ll && s.day >= today)
+    .sort((a, b) => (a.day + a.from).localeCompare(b.day + b.from))
+    .map((s) => ({ ...s, today: s.day === today }));
+  }
+
+  const hours = (s) => (s.from && s.to ? `${s.from}–${s.to}` : s.from ? `dalle ${s.from}` : '');
+  const dirLink = (s) => `https://www.google.com/maps/dir/?api=1&destination=${s.ll[0]},${s.ll[1]}`;
+
+  function renderStops(stops, map, markers, failed = false) {
+    const box = document.getElementById('stops');
+    const follow = `<p class="follow"><a class="btn btn-line" href="https://www.instagram.com/ibracioloni/" target="_blank" rel="noopener"><svg aria-hidden="true"><use href="#i-ig"/></svg>Segui @ibracioloni</a></p>`;
+    if (!stops.length) {
+      box.innerHTML = failed
+        ? `<p class="empty">Non riusciamo a caricare le tappe in questo momento. Le trovi sempre su Instagram.</p>${follow}`
+        : `<p class="empty">Nessuna tappa in programma per ora. Le nuove date escono prima su Instagram.</p>${follow}`;
+      return;
+    }
+    const now = stops.find((s) => s.today);
+    const next = stops.filter((s) => !s.today).slice(0, 4);
+    let html = '';
+    if (now) {
+      html += `<div class="now">
+        <p class="when">Oggi siamo qui${hours(now) ? ', ' + esc(hours(now)) : ''}</p>
+        <p class="place">${esc(now.place)}</p>
+        <p class="addr">${esc(now.address)}${now.note ? ' · ' + esc(now.note) : ''}</p>
+        <a href="${dirLink(now)}" target="_blank" rel="noopener">Portami lì con Google Maps</a>
+      </div>`;
+    }
+    if (next.length) {
+      html += `<h3>Prossime tappe</h3><ol>` + next.map((s) => {
+        const d = new Date(s.day + 'T12:00');
+        return `<li><button class="stop" type="button" data-i="${stops.indexOf(s)}">
+          <span class="date"><b>${d.getDate()}</b><span>${d.toLocaleDateString('it-IT', { month: 'short' })}</span></span>
+          <span class="info"><strong>${esc(s.place)}</strong><span>${esc([d.toLocaleDateString('it-IT', { weekday: 'long' }), hours(s), s.address].filter(Boolean).join(' · '))}</span></span>
+        </button></li>`;
+      }).join('') + `</ol>`;
+    }
+    box.innerHTML = html + follow;
+    if (!map) return;
+    box.querySelectorAll('.stop').forEach((b) => b.addEventListener('click', () => {
+      const s = stops[+b.dataset.i];
+      reduceMotion ? map.setView(s.ll, 15) : map.flyTo(s.ll, 15, { duration: .8 });
+      markers[+b.dataset.i].openPopup();
+      document.getElementById('map').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'nearest' });
+    }));
+  }
+
+  async function initWhere() {
+    let raw = [], failed = false;
+    try {
+      const res = await fetch(SHEET_CSV_URL, { cache: 'no-store' });
+      if (!res.ok) throw new Error(res.status);
+      raw = parseCSV(await res.text());
+    } catch (e) {
+      console.warn('Foglio tappe non raggiungibile:', e);
+      failed = true;
+    }
+    const stops = normalize(raw);
+
+    if (!window.L) { // mappa non caricata (offline): mostra almeno l'elenco
+      document.getElementById('map').innerHTML = '<p class="empty" style="margin:20px">La mappa non si è caricata. Le tappe sono qui accanto.</p>';
+      renderStops(stops, null, [], failed);
+      return;
+    }
+    const map = L.map('map', { scrollWheelZoom: false }).setView([45.4642, 9.19], 11);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    }).addTo(map);
+    const markers = stops.map((s) => L.marker(s.ll, {
+      icon: L.divIcon({ className: '', html: `<div class="truck-pin${s.today ? ' is-today' : ''}"></div>`, iconSize: s.today ? [44, 44] : [34, 34], iconAnchor: s.today ? [22, 44] : [17, 34], popupAnchor: [0, -38] }),
+      title: s.place,
+    }).addTo(map).bindPopup(`<b>${esc(s.place)}</b>${s.today ? 'Oggi' : new Date(s.day + 'T12:00').toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' })}${hours(s) ? ', ' + esc(hours(s)) : ''}<br>${esc(s.address)}<br><a href="${dirLink(s)}" target="_blank" rel="noopener">Indicazioni</a>`));
+
+    if (stops.length) {
+      const now = stops.findIndex((s) => s.today);
+      if (now >= 0) { map.setView(stops[now].ll, 13); markers[now].openPopup(); }
+      else map.fitBounds(L.latLngBounds(stops.map((s) => s.ll)).pad(0.25));
+    }
+    renderStops(stops, map, markers, failed);
+  }
+  initWhere();
+</script>
+</body>
+</html>
