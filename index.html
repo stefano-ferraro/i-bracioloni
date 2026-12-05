@@ -526,6 +526,18 @@
     .quickbar .btn { justify-content: center; font-size: 1.1rem; padding: .6em .8em; }
   }
 </style>
+  <script>
+    // Visite di chi lavora al sito: apri /?escludimi una volta su ogni browser/telefono
+    // e le tue visite non vengono più contate (/?escludimi=0 per tornare a contarle).
+    (function () {
+      var q = new URLSearchParams(location.search);
+      if (!q.has('escludimi')) return;
+      var off = q.get('escludimi') === '0';
+      try { off ? localStorage.removeItem('umami.disabled') : localStorage.setItem('umami.disabled', '1'); } catch (e) {}
+      history.replaceState(null, '', location.pathname + location.hash);
+      alert(off ? 'Ok: le tue visite tornano a essere contate.' : 'Ok: le tue visite su questo browser non vengono più contate.');
+    })();
+  </script>
   <!-- Statistiche: Umami, senza cookie (niente banner). Conta solo i domini veri. -->
   <script defer src="https://cloud.umami.is/script.js" data-website-id="832c1c5f-37da-4e72-96f3-4e0bfb640002" data-domains="ibracioloni.it,www.ibracioloni.it,stefano-ferraro.github.io"></script>
 </head>
